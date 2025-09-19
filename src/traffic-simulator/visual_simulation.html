@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚦 AI Traffic Management Simulation</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            overflow-x: auto;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin: 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .simulation-panel {
+            flex: 2;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .controls-panel {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            height: fit-content;
+        }
+        
+        #simulationCanvas {
+            border: 3px solid #fff;
+            border-radius: 10px;
+            background: #2c3e50;
+            display: block;
+            margin: 0 auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+        
+        .control-group h3 {
+            margin-top: 0;
+            color: #4ECDC4;
+        }
+        
+        button {
+            background: linear-gradient(45deg, #FF6B6B, #4ECDC4);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            margin: 5px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+        
+        button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .slider-container {
+            margin: 10px 0;
+        }
+        
+        .slider-container label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.2);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4ECDC4;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .traffic-light {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 5px;
+            border: 2px solid #333;
+        }
+        
+        .traffic-light.green { background-color: #00ff00; }
+        .traffic-light.yellow { background-color: #ffff00; }
+        .traffic-light.red { background-color: #ff0000; }
+        
+        .status-indicator {
+            padding: 10px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .status-running {
+            background: rgba(0, 255, 0, 0.2);
+            border: 2px solid #00ff00;
+        }
+        
+        .status-stopped {
+            background: rgba(255, 0, 0, 0.2);
+            border: 2px solid #ff0000;
+        }
+        
+        .priority-indicator {
+            background: rgba(255, 215, 0, 0.3);
+            border: 2px solid #FFD700;
+            padding: 8px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚦 AI Traffic Management Simulation</h1>
+        <p>Real-time visual simulation with your A>B priority logic</p>
+    </div>
+    
+    <div class="container">
+        <div class="simulation-panel">
+            <canvas id="simulationCanvas" width="800" height="600"></canvas>
+        </div>
+        
+        <div class="controls-panel">
+            <div class="control-group">
+                <h3>🎮 Simulation Controls</h3>
+                <button id="startBtn">▶️ Start Simulation</button>
+                <button id="stopBtn" disabled>⏹️ Stop Simulation</button>
+                <button id="resetBtn">🔄 Reset</button>
+            </div>
+            
+            <div class="control-group">
+                <h3>🤖 AI Settings</h3>
+                <label>
+                    <input type="checkbox" id="aiMode" checked> AI Mode (A>B Priority Logic)
+                </label>
+                <div class="slider-container">
+                    <label for="spawnRate">🚗 Spawn Rate: <span id="spawnRateValue">1.0</span></label>
+                    <input type="range" id="spawnRate" min="0.1" max="3.0" step="0.1" value="1.0">
+                </div>
+                <div class="slider-container">
+                    <label for="simulationSpeed">⚡ Speed: <span id="speedValue">1.0</span>x</label>
+                    <input type="range" id="simulationSpeed" min="0.5" max="3.0" step="0.1" value="1.0">
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>📊 Live Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalVehicles">0</div>
+                        <div class="stat-label">Total Vehicles</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="avgWaitTime">0.0s</div>
+                        <div class="stat-label">Avg Wait Time</div>
+                    </div>
+                </div>
+                
+                <div id="statusIndicator" class="status-indicator status-stopped">
+                    🔴 Simulation Stopped
+                </div>
+                
+                <div id="priorityIndicator" class="priority-indicator" style="display: none;">
+                    🎯 Priority: <span id="priorityDirection">-</span>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>🚦 Traffic Lights</h3>
+                <div style="text-align: center;">
+                    <div>← Left: <span class="traffic-light red" id="lightL"></span></div>
+                    <div>↓ Down: <span class="traffic-light red" id="lightD"></span></div>
+                    <div>→ Right: <span class="traffic-light red" id="lightR"></span></div>
+                    <div>↑ Up: <span class="traffic-light red" id="lightU"></span></div>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <h3>📈 Vehicle Counts</h3>
+                <div id="vehicleCounts">
+                    <div>← Left: <span id="countL">0</span></div>
+                    <div>↓ Down: <span id="countD">0</span></div>
+                    <div>→ Right: <span id="countR">0</span></div>
+                    <div>↑ Up: <span id="countU">0</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simulation State
+        const simulation = {
+            running: false,
+            aiMode: true,
+            spawnRate: 1.0,
+            speed: 1.0,
+            vehicles: { L: 0, D: 0, R: 0, U: 0 },
+            trafficLights: { L: 'red', D: 'red', R: 'red', U: 'red' },
+            waitingTimes: { L: 0, D: 0, R: 0, U: 0 },
+            vehicleObjects: [],
+            lastSpawnTime: 0,
+            simulationStartTime: null
+        };
+
+        // Canvas setup
+        const canvas = document.getElementById('simulationCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Road configuration
+        const roadConfig = {
+            width: 60,
+            centerX: canvas.width / 2,
+            centerY: canvas.height / 2,
+            intersectionSize: 80
+        };
+
+        // Vehicle class
+        class Vehicle {
+            constructor(direction, lane) {
+                this.direction = direction;
+                this.lane = lane;
+                this.x = 0;
+                this.y = 0;
+                this.targetX = 0;
+                this.targetY = 0;
+                this.speed = 0.5;
+                this.color = this.getRandomColor();
+                this.size = 8;
+                this.setInitialPosition();
+            }
+
+            getRandomColor() {
+                const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD'];
+                return colors[Math.floor(Math.random() * colors.length)];
+            }
+
+            setInitialPosition() {
+                const margin = 50;
+                switch (this.direction) {
+                    case 'L':
+                        this.x = canvas.width - margin;
+                        this.y = roadConfig.centerY + (this.lane === 'left' ? -15 : 15);
+                        this.targetX = roadConfig.centerX - roadConfig.intersectionSize/2;
+                        break;
+                    case 'D':
+                        this.x = roadConfig.centerX + (this.lane === 'left' ? -15 : 15);
+                        this.y = margin;
+                        this.targetY = roadConfig.centerY + roadConfig.intersectionSize/2;
+                        break;
+                    case 'R':
+                        this.x = margin;
+                        this.y = roadConfig.centerY + (this.lane === 'left' ? -15 : 15);
+                        this.targetX = roadConfig.centerX + roadConfig.intersectionSize/2;
+                        break;
+                    case 'U':
+                        this.x = roadConfig.centerX + (this.lane === 'left' ? -15 : 15);
+                        this.y = canvas.height - margin;
+                        this.targetY = roadConfig.centerY - roadConfig.intersectionSize/2;
+                        break;
+                }
+            }
+
+            update() {
+                const dx = this.targetX - this.x;
+                const dy = this.targetY - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance > 1) {
+                    this.x += (dx / distance) * this.speed;
+                    this.y += (dy / distance) * this.speed;
+                } else {
+                    // Vehicle reached intersection, check if it can proceed
+                    if (this.canProceed()) {
+                        this.moveThroughIntersection();
+                    }
+                }
+            }
+
+            canProceed() {
+                return simulation.trafficLights[this.direction] === 'green';
+            }
+
+            moveThroughIntersection() {
+                // Move vehicle out of the simulation
+                const margin = 50;
+                switch (this.direction) {
+                    case 'L':
+                        this.x = -margin;
+                        break;
+                    case 'D':
+                        this.y = canvas.height + margin;
+                        break;
+                    case 'R':
+                        this.x = canvas.width + margin;
+                        break;
+                    case 'U':
+                        this.y = -margin;
+                        break;
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw direction indicator
+                ctx.fillStyle = 'white';
+                ctx.font = '10px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(this.direction, this.x, this.y + 3);
+            }
+
+            isOffScreen() {
+                return this.x < -50 || this.x > canvas.width + 50 || 
+                       this.y < -50 || this.y > canvas.height + 50;
+            }
+        }
+
+        // Your A>B Priority Logic
+        function calculateBalancedTiming(vehicles) {
+            const directions = Object.keys(vehicles);
+            const vehicleCounts = Object.values(vehicles);
+            
+            const MIN_GREEN_TIME = 1.5;
+            const BASE_GREEN_TIME = 2.0;
+            const PRIORITY_GREEN_TIME = 2.5;
+            
+            const totalVehicles = vehicleCounts.reduce((a, b) => a + b, 0);
+            
+            if (totalVehicles === 0) {
+                return { L: MIN_GREEN_TIME, D: MIN_GREEN_TIME, R: MIN_GREEN_TIME, U: MIN_GREEN_TIME };
+            }
+            
+            const maxCount = Math.max(...vehicleCounts);
+            const maxDirection = directions[vehicleCounts.indexOf(maxCount)];
+            
+            const timing = {};
+            directions.forEach(dir => {
+                if (dir === maxDirection && vehicles[dir] > 0) {
+                    timing[dir] = PRIORITY_GREEN_TIME;
+                } else if (vehicles[dir] > 0) {
+                    timing[dir] = BASE_GREEN_TIME;
+                } else {
+                    timing[dir] = MIN_GREEN_TIME;
+                }
+            });
+            
+            return timing;
+        }
+
+        // Update traffic lights based on AI logic
+        function updateTrafficLights() {
+            if (!simulation.aiMode) return;
+            
+            const maxVehicles = Math.max(...Object.values(simulation.vehicles));
+            if (maxVehicles > 0) {
+                const priorityDirection = Object.keys(simulation.vehicles).reduce((a, b) => 
+                    simulation.vehicles[a] > simulation.vehicles[b] ? a : b
+                );
+                
+                // Set priority direction to green, others to red
+                Object.keys(simulation.trafficLights).forEach(dir => {
+                    if (dir === priorityDirection) {
+                        simulation.trafficLights[dir] = 'green';
+                        simulation.waitingTimes[dir] = 0; // Reset waiting time
+                    } else {
+                        simulation.trafficLights[dir] = 'red';
+                    }
+                });
+            }
+        }
+
+        // Spawn vehicles
+        function spawnVehicles() {
+            if (!simulation.running) return;
+            
+            const now = Date.now();
+            if (now - simulation.lastSpawnTime > 1000 / simulation.spawnRate) {
+                const direction = ['L', 'D', 'R', 'U'][Math.floor(Math.random() * 4)];
+                const lane = Math.random() > 0.5 ? 'left' : 'right';
+                
+                simulation.vehicleObjects.push(new Vehicle(direction, lane));
+                simulation.vehicles[direction]++;
+                simulation.lastSpawnTime = now;
+            }
+        }
+
+        // Update simulation
+        function updateSimulation() {
+            if (!simulation.running) return;
+            
+            // Update waiting times
+            Object.keys(simulation.waitingTimes).forEach(dir => {
+                simulation.waitingTimes[dir] += 0.1;
+            });
+            
+            // Update traffic lights
+            updateTrafficLights();
+            
+            // Update vehicles
+            simulation.vehicleObjects.forEach((vehicle, index) => {
+                vehicle.update();
+                
+                // Remove vehicles that are off screen
+                if (vehicle.isOffScreen()) {
+                    simulation.vehicles[vehicle.direction] = Math.max(0, simulation.vehicles[vehicle.direction] - 1);
+                    simulation.vehicleObjects.splice(index, 1);
+                }
+            });
+            
+            // Spawn new vehicles
+            spawnVehicles();
+            
+            // Update UI
+            updateUI();
+        }
+
+        // Draw simulation
+        function drawSimulation() {
+            // Clear canvas
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw roads
+            drawRoads();
+            
+            // Draw intersection
+            drawIntersection();
+            
+            // Draw traffic lights
+            drawTrafficLights();
+            
+            // Draw vehicles
+            simulation.vehicleObjects.forEach(vehicle => vehicle.draw());
+            
+            // Draw vehicle counts
+            drawVehicleCounts();
+        }
+
+        function drawRoads() {
+            ctx.strokeStyle = '#34495e';
+            ctx.lineWidth = roadConfig.width;
+            ctx.lineCap = 'round';
+            
+            // Horizontal road
+            ctx.beginPath();
+            ctx.moveTo(0, roadConfig.centerY);
+            ctx.lineTo(canvas.width, roadConfig.centerY);
+            ctx.stroke();
+            
+            // Vertical road
+            ctx.beginPath();
+            ctx.moveTo(roadConfig.centerX, 0);
+            ctx.lineTo(roadConfig.centerX, canvas.height);
+            ctx.stroke();
+            
+            // Lane markings
+            ctx.strokeStyle = '#ecf0f1';
+            ctx.lineWidth = 2;
+            ctx.setLineDash([10, 10]);
+            
+            // Horizontal lane markings
+            ctx.beginPath();
+            ctx.moveTo(0, roadConfig.centerY - 20);
+            ctx.lineTo(canvas.width, roadConfig.centerY - 20);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(0, roadConfig.centerY + 20);
+            ctx.lineTo(canvas.width, roadConfig.centerY + 20);
+            ctx.stroke();
+            
+            // Vertical lane markings
+            ctx.beginPath();
+            ctx.moveTo(roadConfig.centerX - 20, 0);
+            ctx.lineTo(roadConfig.centerX - 20, canvas.height);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(roadConfig.centerX + 20, 0);
+            ctx.lineTo(roadConfig.centerX + 20, canvas.height);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+        }
+
+        function drawIntersection() {
+            ctx.fillStyle = '#34495e';
+            ctx.fillRect(
+                roadConfig.centerX - roadConfig.intersectionSize/2,
+                roadConfig.centerY - roadConfig.intersectionSize/2,
+                roadConfig.intersectionSize,
+                roadConfig.intersectionSize
+            );
+        }
+
+        function drawTrafficLights() {
+            const lightSize = 12;
+            const positions = {
+                L: { x: roadConfig.centerX - 100, y: roadConfig.centerY - 30 },
+                D: { x: roadConfig.centerX - 30, y: roadConfig.centerY - 100 },
+                R: { x: roadConfig.centerX + 100, y: roadConfig.centerY + 30 },
+                U: { x: roadConfig.centerX + 30, y: roadConfig.centerY + 100 }
+            };
+            
+            Object.keys(positions).forEach(dir => {
+                const pos = positions[dir];
+                const color = simulation.trafficLights[dir];
+                
+                ctx.fillStyle = color === 'green' ? '#00ff00' : 
+                               color === 'yellow' ? '#ffff00' : '#ff0000';
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, lightSize, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Draw direction label
+                ctx.fillStyle = 'white';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(dir, pos.x, pos.y + 20);
+            });
+        }
+
+        function drawVehicleCounts() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+            ctx.fillRect(10, 10, 200, 100);
+            
+            ctx.fillStyle = 'white';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'left';
+            
+            const counts = simulation.vehicles;
+            ctx.fillText(`L: ${counts.L}`, 20, 30);
+            ctx.fillText(`D: ${counts.D}`, 20, 50);
+            ctx.fillText(`R: ${counts.R}`, 20, 70);
+            ctx.fillText(`U: ${counts.U}`, 20, 90);
+        }
+
+        function updateUI() {
+            // Update vehicle counts
+            document.getElementById('countL').textContent = simulation.vehicles.L;
+            document.getElementById('countD').textContent = simulation.vehicles.D;
+            document.getElementById('countR').textContent = simulation.vehicles.R;
+            document.getElementById('countU').textContent = simulation.vehicles.U;
+            
+            // Update total vehicles
+            const totalVehicles = Object.values(simulation.vehicles).reduce((a, b) => a + b, 0);
+            document.getElementById('totalVehicles').textContent = totalVehicles;
+            
+            // Update average wait time
+            const avgWait = Object.values(simulation.waitingTimes).reduce((a, b) => a + b, 0) / 4;
+            document.getElementById('avgWaitTime').textContent = avgWait.toFixed(1) + 's';
+            
+            // Update traffic lights
+            Object.keys(simulation.trafficLights).forEach(dir => {
+                const light = document.getElementById(`light${dir}`);
+                light.className = `traffic-light ${simulation.trafficLights[dir]}`;
+            });
+            
+            // Update priority indicator
+            const maxVehicles = Math.max(...Object.values(simulation.vehicles));
+            if (maxVehicles > 0) {
+                const priorityDirection = Object.keys(simulation.vehicles).reduce((a, b) => 
+                    simulation.vehicles[a] > simulation.vehicles[b] ? a : b
+                );
+                document.getElementById('priorityDirection').textContent = priorityDirection;
+                document.getElementById('priorityIndicator').style.display = 'block';
+            } else {
+                document.getElementById('priorityIndicator').style.display = 'none';
+            }
+        }
+
+        // Event listeners
+        document.getElementById('startBtn').addEventListener('click', () => {
+            simulation.running = true;
+            simulation.simulationStartTime = Date.now();
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            document.getElementById('statusIndicator').className = 'status-indicator status-running';
+            document.getElementById('statusIndicator').textContent = '🟢 Simulation Running';
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            simulation.running = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('statusIndicator').className = 'status-indicator status-stopped';
+            document.getElementById('statusIndicator').textContent = '🔴 Simulation Stopped';
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            simulation.running = false;
+            simulation.vehicles = { L: 0, D: 0, R: 0, U: 0 };
+            simulation.trafficLights = { L: 'red', D: 'red', R: 'red', U: 'red' };
+            simulation.waitingTimes = { L: 0, D: 0, R: 0, U: 0 };
+            simulation.vehicleObjects = [];
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('statusIndicator').className = 'status-indicator status-stopped';
+            document.getElementById('statusIndicator').textContent = '🔴 Simulation Stopped';
+            updateUI();
+        });
+
+        document.getElementById('aiMode').addEventListener('change', (e) => {
+            simulation.aiMode = e.target.checked;
+        });
+
+        document.getElementById('spawnRate').addEventListener('input', (e) => {
+            simulation.spawnRate = parseFloat(e.target.value);
+            document.getElementById('spawnRateValue').textContent = e.target.value;
+        });
+
+        document.getElementById('simulationSpeed').addEventListener('input', (e) => {
+            simulation.speed = parseFloat(e.target.value);
+            document.getElementById('speedValue').textContent = e.target.value;
+        });
+
+        // Animation loop
+        function animate() {
+            updateSimulation();
+            drawSimulation();
+            requestAnimationFrame(animate);
+        }
+
+        // Start animation
+        animate();
+    </script>
+</body>
+</html>
