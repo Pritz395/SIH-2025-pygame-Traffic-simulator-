@@ -9,14 +9,7 @@ An adaptive traffic control system to be developed during KU hackfest 2022. Here
 <hr>
 
 ## Team Details:
-### Name: Rogue One
-### Members:
-1. [Abhinandan Shrestha](https://github.com/abhinandanshrestha)
-2. [Anish Shilpakar](https://github.com/JuJu2181)
-3. [Bibek Manandhar](https://github.com/manandhar01)
-4. [Juhel Phanju (C)](https://github.com/JNPN7)
-5. [Sudip Manandhar](https://github.com/ManandharSudip4)
-
+### Name: Machine Maniacs
 
 <hr>
 
